@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ResearchDeck</title>
+
+<style>
+:root{
+    --bg:#f4f6f9;
+    --card:#ffffff;
+    --border:#d9e1ea;
+    --text:#1f2937;
+    --muted:#6b7280;
+    --accent:#2563eb;
+    --accent-light:#dbeafe;
+    --danger:#dc2626;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Segoe UI, Roboto, sans-serif;
+}
+
+body{
+    background:var(--bg);
+    color:var(--text);
+    padding:20px;
+}
+
+.container{
+    max-width:1400px;
+    margin:auto;
+}
+
+header{
+    margin-bottom:25px;
+}
+
+header h1{
+    font-size:2rem;
+    margin-bottom:6px;
+}
+
+header p{
+    color:var(--muted);
+}
+
+.stats{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:15px;
+    margin-bottom:25px;
+}
+
+.stat-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:18px;
+}
+
+.stat-number{
+    font-size:28px;
+    font-weight:bold;
+    color:var(--accent);
+}
+
+.panel{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:20px;
+    margin-bottom:20px;
+}
+
+.form-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+    gap:12px;
+}
+
+input,
+textarea,
+select{
+    width:100%;
+    padding:12px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    font-size:14px;
+}
+
+textarea{
+    resize:vertical;
+    min-height:120px;
+}
+
+button{
+    border:none;
+    border-radius:8px;
+    padding:12px 18px;
+    cursor:pointer;
+    font-weight:600;
+}
+
+.primary{
+    background:var(--accent);
+    color:white;
+}
+
+.delete{
+    background:var(--danger);
+    color:white;
+}
+
+.controls{
+    display:grid;
+    grid-template-columns:2fr 1fr;
+    gap:12px;
+    margin-bottom:20px;
+}
+
+.deck{
+    display:grid;
+    gap:15px;
+}
+
+.card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:18px;
+}
+
+.card h3{
+    margin-bottom:10px;
+}
+
+.meta{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:12px;
+}
+
+.badge{
+    background:var(--accent-light);
+    color:var(--accent);
+    padding:6px 10px;
+    border-radius:999px;
+    font-size:12px;
+}
+
+.section{
+    margin-bottom:12px;
+}
+
+.label{
+    font-weight:600;
+    margin-bottom:4px;
+}
+
+.small{
+    color:var(--muted);
+    font-size:13px;
+}
+
+.empty{
+    text-align:center;
+    color:var(--muted);
+    padding:40px;
+}
+
+@media(max-width:768px){
+    .controls{
+        grid-template-columns:1fr;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<header>
+    <h1>ResearchDeck</h1>
+    <p>Professional Research & Knowledge Management Workspace</p>
+</header>
+
+<div class="stats">
+    <div class="stat-card">
+        <div class="stat-number" id="topicCount">0</div>
+        <div>Total Research Topics</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-number" id="tagCount">0</div>
+        <div>Unique Tags</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-number" id="sourceCount">0</div>
+        <div>Recorded Sources</div>
+    </div>
+</div>
+
+<div class="panel">
+    <h2 style="margin-bottom:15px;">Add Research Entry</h2>
+
+    <div class="form-grid">
+
+        <input type="text" id="topic" placeholder="Research Topic">
+
+        <input type="text" id="tags" placeholder="Tags (comma separated)">
+
+    </div>
+
+    <br>
+
+    <textarea id="sources" placeholder="Sources (URLs, books, articles, papers, etc.)"></textarea>
+
+    <br><br>
+
+    <textarea id="notes" placeholder="Research notes, findings, observations..."></textarea>
+
+    <br><br>
+
+    <button class="primary" onclick="addResearch()">
+        Save Research Entry
+    </button>
+
+</div>
+
+<div class="controls">
+
+    <input
+        type="text"
+        id="search"
+        placeholder="Search topics, notes, tags, sources..."
+        onkeyup="renderEntries()">
+
+    <select id="filterTag" onchange="renderEntries()">
+        <option value="">All Tags</option>
+    </select>
+
+</div>
+
+<div id="researchDeck" class="deck"></div>
+
+</div>
+
+<script>
+
+let researchData =
+JSON.parse(localStorage.getItem("researchDeck")) || [];
+
+function saveData(){
+    localStorage.setItem(
+        "researchDeck",
+        JSON.stringify(researchData)
+    );
+}
+
+function addResearch(){
+
+    const topic =
+        document.getElementById("topic").value.trim();
+
+    const tags =
+        document.getElementById("tags").value.trim();
+
+    const sources =
+        document.getElementById("sources").value.trim();
+
+    const notes =
+        document.getElementById("notes").value.trim();
+
+    if(!topic){
+        alert("Please enter a research topic.");
+        return;
+    }
+
+    researchData.unshift({
+        id: Date.now(),
+        topic,
+        tags,
+        sources,
+        notes,
+        created: new Date().toLocaleString()
+    });
+
+    saveData();
+
+    document.getElementById("topic").value="";
+    document.getElementById("tags").value="";
+    document.getElementById("sources").value="";
+    document.getElementById("notes").value="";
+
+    updateTagFilter();
+    renderEntries();
+}
+
+function deleteEntry(id){
+
+    if(!confirm("Delete this research entry?"))
+        return;
+
+    researchData =
+        researchData.filter(item => item.id !== id);
+
+    saveData();
+    updateTagFilter();
+    renderEntries();
+}
+
+function updateTagFilter(){
+
+    const filter =
+        document.getElementById("filterTag");
+
+    const tags = new Set();
+
+    researchData.forEach(item => {
+
+        item.tags.split(",").forEach(tag => {
+
+            if(tag.trim()){
+                tags.add(tag.trim());
+            }
+
+        });
+
+    });
+
+    filter.innerHTML =
+        '<option value="">All Tags</option>';
+
+    [...tags].sort().forEach(tag => {
+
+        const option =
+            document.createElement("option");
+
+        option.value = tag;
+        option.textContent = tag;
+
+        filter.appendChild(option);
+
+    });
+}
+
+function updateStats(){
+
+    document.getElementById("topicCount")
+        .textContent = researchData.length;
+
+    const tags = new Set();
+
+    researchData.forEach(item => {
+
+        item.tags.split(",").forEach(tag => {
+
+            if(tag.trim()){
+                tags.add(tag.trim());
+            }
+
+        });
+
+    });
+
+    document.getElementById("tagCount")
+        .textContent = tags.size;
+
+    let totalSources = 0;
+
+    researchData.forEach(item => {
+
+        if(item.sources.trim()){
+            totalSources++;
+        }
+
+    });
+
+    document.getElementById("sourceCount")
+        .textContent = totalSources;
+}
+
+function renderEntries(){
+
+    const search =
+        document.getElementById("search")
+        .value.toLowerCase();
+
+    const selectedTag =
+        document.getElementById("filterTag").value;
+
+    const filtered =
+        researchData.filter(item => {
+
+            const matchesSearch =
+                item.topic.toLowerCase().includes(search) ||
+                item.notes.toLowerCase().includes(search) ||
+                item.sources.toLowerCase().includes(search) ||
+                item.tags.toLowerCase().includes(search);
+
+            const matchesTag =
+                !selectedTag ||
+                item.tags
+                    .split(",")
+                    .map(t => t.trim())
+                    .includes(selectedTag);
+
+            return matchesSearch && matchesTag;
+
+        });
+
+    const container =
+        document.getElementById("researchDeck");
+
+    if(filtered.length === 0){
+
+        container.innerHTML =
+        '<div class="empty">No research entries found.</div>';
+
+        updateStats();
+        return;
+    }
+
+    container.innerHTML = filtered.map(item => `
+
+        <div class="card">
+
+            <h3>${escapeHTML(item.topic)}</h3>
+
+            <div class="meta">
+
+                ${item.tags
+                    .split(",")
+                    .filter(tag => tag.trim())
+                    .map(tag =>
+                        `<span class="badge">${escapeHTML(tag.trim())}</span>`
+                    )
+                    .join("")
+                }
+
+            </div>
+
+            <div class="section">
+                <div class="label">Sources</div>
+                <div>${escapeHTML(item.sources || "No sources recorded")}</div>
+            </div>
+
+            <div class="section">
+                <div class="label">Notes</div>
+                <div>${escapeHTML(item.notes || "No notes recorded")}</div>
+            </div>
+
+            <div class="small">
+                Created: ${item.created}
+            </div>
+
+            <br>
+
+            <button
+                class="delete"
+                onclick="deleteEntry(${item.id})">
+                Delete
+            </button>
+
+        </div>
+
+    `).join("");
+
+    updateStats();
+}
+
+function escapeHTML(text){
+
+    const div =
+        document.createElement("div");
+
+    div.innerText = text;
+
+    return div.innerHTML;
+}
+
+updateTagFilter();
+renderEntries();
+
+</script>
+
+</body>
+</html>
